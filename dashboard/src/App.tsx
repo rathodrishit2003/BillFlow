@@ -26,6 +26,9 @@ import { canAccessDashboardPage, type DashboardPagePath } from './utils/dashboar
 import './App.css';
 
 const Login = lazy(() => import('./pages/Login').then(m => ({ default: m.Login })));
+const ChangePasswordPrompt = lazy(() =>
+  import('./pages/ChangePasswordPrompt').then(m => ({ default: m.ChangePasswordPrompt })),
+);
 const Dashboard = lazy(() => import('./pages/Dashboard').then(m => ({ default: m.Dashboard })));
 const Sessions = lazy(() => import('./pages/Sessions').then(m => ({ default: m.Sessions })));
 const Chats = lazy(() => import('./pages/Chats').then(m => ({ default: m.Chats })));
@@ -33,10 +36,12 @@ const Webhooks = lazy(() => import('./pages/Webhooks').then(m => ({ default: m.W
 const Templates = lazy(() => import('./pages/Templates').then(m => ({ default: m.Templates })));
 const Logs = lazy(() => import('./pages/Logs').then(m => ({ default: m.Logs })));
 const ApiKeys = lazy(() => import('./pages/ApiKeys').then(m => ({ default: m.ApiKeys })));
+const Accounts = lazy(() => import('./pages/Accounts').then(m => ({ default: m.Accounts })));
 const MessageTester = lazy(() => import('./pages/MessageTester').then(m => ({ default: m.MessageTester })));
 const NumberChecker = lazy(() => import('./pages/NumberChecker').then(m => ({ default: m.NumberChecker })));
 const Infrastructure = lazy(() => import('./pages/Infrastructure').then(m => ({ default: m.Infrastructure })));
 const Plugins = lazy(() => import('./pages/Plugins'));
+const Invoice = lazy(() => import('./pages/Invoice').then(m => ({ default: m.InvoicePage })));
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -59,6 +64,8 @@ function AppContent() {
   });
   const [isAuthenticated, setIsAuthenticated] = useState(hadSavedSession);
   const [hydratingSession, setHydratingSession] = useState(!hadSavedSession);
+  const [mustChangePassword, setMustChangePassword] = useState(false);
+  const [accountEmail, setAccountEmail] = useState<string | undefined>();
   const authGenRef = useRef(0);
   const {
     setRole,
@@ -81,6 +88,8 @@ function AppContent() {
     actorRef.current = { apiKeyId: null, role: null, scoped: false, deniedPermissions: [] };
     setIsAuthenticated(false);
     setHydratingSession(false);
+    setMustChangePassword(false);
+    setAccountEmail(undefined);
     setRole(null);
     setEngineType(null);
     setScoped(false);
@@ -115,6 +124,8 @@ function AppContent() {
       setScoped(nextScoped);
       setApiKeyId?.(effectiveApiKeyId);
       setDeniedPermissions?.(nextDeniedPermissions);
+      setMustChangePassword(session.mustChangePassword === true);
+      setAccountEmail(session.email);
       setHydratingSession(false);
       setIsAuthenticated(true);
       broadcastAuthEvent({ type: 'login', apiKeyId: effectiveApiKeyId });
@@ -125,6 +136,12 @@ function AppContent() {
   const handleLogout = useCallback(() => {
     authGenRef.current += 1;
     clearLocalSession();
+    try {
+      localStorage.removeItem('openwa_saved_api_key');
+      sessionStorage.setItem('openwa_manual_logout', 'true');
+    } catch {
+      /* ignore */
+    }
     broadcastAuthEvent({ type: 'logout' });
     void authApi.deleteSession().catch(() => undefined);
   }, [clearLocalSession]);
@@ -168,6 +185,8 @@ function AppContent() {
             setRole(decision.role);
             setScoped(decision.scoped);
             setDeniedPermissions?.(nextDeniedPermissions);
+            setMustChangePassword(decision.mustChangePassword === true);
+            setAccountEmail(decision.email);
             if (decision.engineType) setEngineType(decision.engineType);
             if (decision.apiKeyId) setApiKeyId?.(decision.apiKeyId);
             else if (!getActiveApiKeyId()) setApiKeyId?.('session');
@@ -230,15 +249,25 @@ function AppContent() {
     );
   }
 
+  if (mustChangePassword) {
+    return (
+      <Suspense fallback={loadingFallback}>
+        <ChangePasswordPrompt email={accountEmail} onComplete={() => setMustChangePassword(false)} />
+      </Suspense>
+    );
+  }
+
   const canAccessPage = (path: DashboardPagePath) => canAccessDashboardPage(path, deniedPermissions);
   const candidateLandingPages: Array<{ path: DashboardPagePath; adminOnly?: boolean; unscopedOnly?: boolean }> = [
     { path: '/' },
+    { path: '/invoices' },
     { path: '/sessions' },
     { path: '/chats' },
     { path: '/number-checker' },
     { path: '/webhooks' },
     { path: '/templates' },
     { path: '/api-keys', adminOnly: true, unscopedOnly: true },
+    { path: '/accounts', adminOnly: true, unscopedOnly: true },
     { path: '/message-tester' },
     { path: '/infrastructure', adminOnly: true, unscopedOnly: true },
     { path: '/plugins', adminOnly: true, unscopedOnly: true },
@@ -264,6 +293,13 @@ function AppContent() {
             <Routes>
               <Route path="/" element={<Layout onLogout={handleLogout} userRole={role} />}>
                 <Route index element={canAccessPage('/') ? <Dashboard /> : refusedPageFallback} />
+                {canAccessPage('/create-bill') && <Route path="create-bill" element={<Invoice section="create" />} />}
+                {canAccessPage('/invoices') && <Route path="invoices" element={<Invoice section="invoices" />} />}
+                {canAccessPage('/customers') && <Route path="customers" element={<Invoice section="customers" />} />}
+                {canAccessPage('/products') && <Route path="products" element={<Invoice section="products" />} />}
+                {canAccessPage('/bot-settings') && <Route path="bot-settings" element={<Invoice section="webhooks" />} />}
+                {canAccessPage('/pdf-templates') && <Route path="pdf-templates" element={<Invoice section="pdf_templates" />} />}
+                {canAccessPage('/business-profile') && <Route path="business-profile" element={<Invoice section="profile" />} />}
                 {canAccessPage('/sessions') && <Route path="sessions" element={<Sessions />} />}
                 {canAccessPage('/chats') && <Route path="chats" element={<Chats />} />}
                 {canAccessPage('/number-checker') && <Route path="number-checker" element={<NumberChecker />} />}
@@ -271,6 +307,9 @@ function AppContent() {
                 {canAccessPage('/templates') && <Route path="templates" element={<Templates />} />}
                 {role === 'admin' && !scoped && canAccessPage('/api-keys') && (
                   <Route path="api-keys" element={<ApiKeys />} />
+                )}
+                {role === 'admin' && !scoped && canAccessPage('/accounts') && (
+                  <Route path="accounts" element={<Accounts />} />
                 )}
                 {role === 'admin' && canAccessPage('/logs') && <Route path="logs" element={<Logs />} />}
                 {canAccessPage('/message-tester') && <Route path="message-tester" element={<MessageTester />} />}

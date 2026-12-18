@@ -1,6 +1,7 @@
 import { Controller, Delete, Get, HttpCode, HttpStatus, Post, Req, Res, UnauthorizedException } from '@nestjs/common';
 import { ApiHeader, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { ConfigService } from '@nestjs/config';
+import { SkipThrottle } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
 import {
   CapabilityAgnostic,
@@ -28,6 +29,8 @@ import { AuditAction } from '../audit/entities/audit-log.entity';
 import { AuthService } from './auth.service';
 import { createLogger } from '../../common/services/logger.service';
 import { enforcedDeniedCapabilities } from './api-key-permissions';
+import { readBootstrapKey } from './bootstrap-key-file';
+import { UserAccountService } from './user-account.service';
 
 @ApiTags('auth')
 @Controller('auth')
@@ -41,6 +44,7 @@ export class BrowserSessionController {
     private readonly configService: ConfigService,
     private readonly auditService: AuditService,
     private readonly authService: AuthService,
+    private readonly userAccountService: UserAccountService,
   ) {}
 
   // The client is resolved here rather than read from the guard, which skips the public logout route.
@@ -139,14 +143,15 @@ export class BrowserSessionController {
   @ApiResponse({ status: 200, description: 'Active session details', type: BrowserSessionResponseDto })
   @ApiResponse({ status: 401, description: 'Missing, expired, or revoked session' })
   @ApiResponse({ status: 403, description: 'Session key refused by IP or chat restrictions' })
-  getSession(
+  async getSession(
     @CurrentApiKey() apiKey: ApiKey | undefined,
     @Res({ passthrough: true }) res: Response,
-  ): BrowserSessionResponseDto {
+  ): Promise<BrowserSessionResponseDto> {
     if (!apiKey) {
       throw new UnauthorizedException('Session is required');
     }
     res.setHeader('Cache-Control', 'no-store');
+    const account = await this.userAccountService.getByApiKeyId(apiKey.id);
     return {
       valid: true,
       role: apiKey.role,
@@ -154,6 +159,9 @@ export class BrowserSessionController {
       scoped: (apiKey.allowedSessions?.length ?? 0) > 0,
       deniedPermissions: enforcedDeniedCapabilities(apiKey),
       apiKeyId: apiKey.id,
+      email: account?.email,
+      displayName: account?.displayName,
+      mustChangePassword: account?.mustChangePassword,
     };
   }
 
@@ -178,5 +186,18 @@ export class BrowserSessionController {
     res.setHeader('Set-Cookie', formatSessionClearCookie(secure));
     res.setHeader('Cache-Control', 'no-store');
     return { ok: true };
+  }
+
+  @Get('dev-key')
+  @Public()
+  @SkipThrottle()
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Retrieve local development API key for automatic dashboard access' })
+  getDevKey(): { enabled: boolean; apiKey?: string } {
+    if (process.env.NODE_ENV === 'production' && process.env.ALLOW_DEV_AUTO_LOGIN !== 'true') {
+      return { enabled: false };
+    }
+    const key = readBootstrapKey(this.logger);
+    return { enabled: Boolean(key), apiKey: key ?? undefined };
   }
 }

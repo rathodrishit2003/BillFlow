@@ -974,6 +974,77 @@ async function requestBlob(endpoint: string, signal?: AbortSignal): Promise<Blob
 let pendingLogout: Promise<void> = Promise.resolve();
 
 export const authApi = {
+  accountLogin: async (email: string, password: string) => {
+    await pendingLogout;
+    return fetch(`${API_BASE_URL}/auth/account-session`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json',
+        [DASHBOARD_CSRF_HEADER]: DASHBOARD_CSRF_HEADER_VALUE,
+      },
+      body: JSON.stringify({ email, password }),
+    });
+  },
+  registerAccount: async (payload: {
+    email: string;
+    displayName: string;
+    password: string;
+    businessName?: string;
+    businessPhone?: string;
+    businessAddress?: string;
+    taxId?: string;
+  }) => {
+    await pendingLogout;
+    return fetch(`${API_BASE_URL}/auth/register`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json',
+        [DASHBOARD_CSRF_HEADER]: DASHBOARD_CSRF_HEADER_VALUE,
+      },
+      body: JSON.stringify(payload),
+    });
+  },
+  createOwnSession: async (name: string): Promise<Session> => {
+    const response = await fetch(`${API_BASE_URL}/auth/account-sessions`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json',
+        [DASHBOARD_CSRF_HEADER]: DASHBOARD_CSRF_HEADER_VALUE,
+      },
+      body: JSON.stringify({ name }),
+    });
+    if (!response.ok) return handleErrorResponse(response, getActiveApiKeyId());
+    return response.json();
+  },
+  bootstrapAccount: async (apiKey: string, email: string, displayName: string, newPassword: string) => {
+    const response = await fetch(`${API_BASE_URL}/auth/account-bootstrap`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-API-Key': apiKey,
+        [DASHBOARD_CSRF_HEADER]: DASHBOARD_CSRF_HEADER_VALUE,
+      },
+      body: JSON.stringify({ email, displayName, newPassword }),
+    });
+    if (!response.ok) return handleErrorResponse(response, getActiveApiKeyId());
+    return response.json();
+  },
+  changePassword: async (newPassword: string) => {
+    const response = await fetch(`${API_BASE_URL}/auth/change-password`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json',
+        [DASHBOARD_CSRF_HEADER]: DASHBOARD_CSRF_HEADER_VALUE,
+      },
+      body: JSON.stringify({ newPassword }),
+    });
+    if (!response.ok) return handleErrorResponse(response, getActiveApiKeyId());
+  },
   createSession: async (apiKey: string) => {
     // Wait for any in-flight logout DELETE so a slow Set-Cookie Max-Age=0 response cannot clear
     // the freshly created session cookie on rapid logout-then-relogin.
@@ -1011,6 +1082,32 @@ export const authApi = {
     );
     return req;
   },
+};
+
+export interface UserAccountSummary {
+  id: string;
+  email: string;
+  displayName: string;
+  isActive: boolean;
+  mustChangePassword: boolean;
+  createdAt: string;
+  sessionIds: string[];
+  businessName?: string | null;
+  businessPhone?: string | null;
+  taxId?: string | null;
+  whatsappStatus?: 'connected' | 'disconnected' | 'not_setup';
+  invoicesCount?: number;
+  customersCount?: number;
+  productsCount?: number;
+}
+
+export const userAccountsApi = {
+  list: () => request<UserAccountSummary[]>('/auth/accounts'),
+  create: (input: { email: string; displayName: string; sessionIds: string[] }) =>
+    request<{ id: string; email: string; displayName: string; sessionIds: string[]; temporaryPassword: string }>(
+      '/auth/accounts',
+      { method: 'POST', body: JSON.stringify(input) },
+    ),
 };
 
 // =============================================================================

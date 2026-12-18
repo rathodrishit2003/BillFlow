@@ -6,7 +6,7 @@
     }
   },
   "common": {
-    "appName": "OpenWA",
+    "appName": "BillFlow",
     "updateAvailable": "v{{version}} available",
     "loading": "Loading...",
     "cancel": "Cancel",
@@ -61,6 +61,7 @@
   },
   "nav": {
     "dashboard": "Dashboard",
+    "invoices": "Invoices",
     "sessions": "Sessions",
     "chats": "Chats",
     "numberChecker": "Number Checker",
@@ -392,7 +393,7 @@
     "sessionNotKept": "The key was accepted, but this browser did not keep the session cookie. The dashboard and the API must be on the same site, or served from the same origin.",
     "help": "Need help?",
     "viewDocs": "View Documentation",
-    "footer": "Made with ❤️ by Yudhi Armyndharis and the OpenWA Community",
+    "footer": "BillFlow · Smart Invoicing & WhatsApp Automation",
     "version": "v{{version}} · {{date}}"
   },
   "dashboard": {

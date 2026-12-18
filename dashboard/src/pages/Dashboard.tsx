@@ -1,8 +1,8 @@
-import { Suspense } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { lazyWithRetry as lazy } from '../utils/lazyWithRetry';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { MessageSquare, Send, Webhook, Activity, Loader2 } from 'lucide-react';
+import { MessageSquare, Send, Webhook, Activity, Loader2, Receipt, Smartphone, ArrowRight } from 'lucide-react';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { useRole } from '../hooks/useRole';
 import { useToast } from '../hooks/useToast';
@@ -17,6 +17,7 @@ import { PageHeader } from '../components/PageHeader';
 import { isSessionStarted } from '../utils/sessionActions';
 import './Dashboard.css';
 import { formatLastActive, formatSessionStatus } from '../utils/sessionDisplay';
+import { invoiceApi, type Invoice } from '../services/invoiceApi';
 
 // recharts is heavy (~116 kB gzip); load the analytics section on demand so it never bloats the
 // main/login bundle, and only for an unscoped admin key: /stats/messages refuses every other key.
@@ -48,6 +49,33 @@ export function Dashboard() {
   const { data: webhooks } = useWebhooksQuery(canReadWebhooks);
   const { data: overview } = useStatsOverviewQuery(canReadStats);
   const stopMutation = useStopSessionMutation();
+  const canReadInvoices = !deniedPermissions.includes('invoices:read');
+  const [recentInvoices, setRecentInvoices] = useState<Invoice[] | null>(null);
+  useEffect(() => {
+    if (!canReadInvoices) return;
+    let active = true;
+    invoiceApi
+      .getInvoices()
+      .then(list => {
+        if (active && Array.isArray(list)) setRecentInvoices(list);
+      })
+      .catch(() => {
+        /* non-blocking: dashboard works even if invoice list is unavailable */
+      });
+    return () => {
+      active = false;
+    };
+  }, [canReadInvoices]);
+
+  const paidTotal = recentInvoices
+    ? recentInvoices.filter(i => i.documentType !== 'quotation' && i.status === 'paid').reduce((s, i) => s + (i.grandTotal || 0), 0)
+    : 0;
+  const pendingTotal = recentInvoices
+    ? recentInvoices.filter(i => i.documentType !== 'quotation' && i.status !== 'paid').reduce((s, i) => s + (i.grandTotal || 0), 0)
+    : 0;
+  const pendingProofsCount = recentInvoices
+    ? recentInvoices.filter(i => i.paymentProofStatus === 'pending_review').length
+    : 0;
   const unavailable = '—';
   const messagesToday = overview ? overview.messages.today.sent + overview.messages.today.received : unavailable;
   const totalMessages = overview ? overview.messages.sent + overview.messages.received : unavailable;
@@ -129,13 +157,72 @@ export function Dashboard() {
         }
       />
 
+      <div className="quick-actions-grid">
+        <button type="button" className="quick-action-card primary" onClick={() => navigate('/create-bill')}>
+          <div className="qa-icon">
+            <Receipt size={18} />
+          </div>
+          <div className="qa-text">
+            <strong>Create Invoice or Quotation</strong>
+            <span>Generate PDF bills &amp; send on WhatsApp</span>
+          </div>
+          <ArrowRight size={16} className="qa-arrow" />
+        </button>
+
+        <button type="button" className="quick-action-card" onClick={() => navigate('/sessions')}>
+          <div className="qa-icon">
+            <Smartphone size={18} />
+          </div>
+          <div className="qa-text">
+            <strong>{readyCount > 0 ? 'WhatsApp Connected' : 'Connect Your WhatsApp'}</strong>
+            <span>
+              {readyCount > 0
+                ? `${readyCount} active number ready to send`
+                : 'Scan QR code or set up Meta Cloud API'}
+            </span>
+          </div>
+          <ArrowRight size={16} className="qa-arrow" />
+        </button>
+
+        <button type="button" className="quick-action-card" onClick={() => navigate('/chats')}>
+          <div className="qa-icon">
+            <MessageSquare size={18} />
+          </div>
+          <div className="qa-text">
+            <strong>Customer Chats</strong>
+            <span>View replies, approvals &amp; payment proofs</span>
+          </div>
+          <ArrowRight size={16} className="qa-arrow" />
+        </button>
+      </div>
+
+      {recentInvoices !== null && (
+        <div className="billing-snapshot-bar">
+          <div className="snapshot-item">
+            <span className="snapshot-label">Invoices &amp; Quotes</span>
+            <strong className="snapshot-value">{recentInvoices.length}</strong>
+          </div>
+          <div className="snapshot-item">
+            <span className="snapshot-label">Collected (Paid)</span>
+            <strong className="snapshot-value success">₹{paidTotal.toLocaleString('en-IN', { maximumFractionDigits: 0 })}</strong>
+          </div>
+          <div className="snapshot-item">
+            <span className="snapshot-label">Pending Due</span>
+            <strong className="snapshot-value warning">₹{pendingTotal.toLocaleString('en-IN', { maximumFractionDigits: 0 })}</strong>
+          </div>
+          <button type="button" className="snapshot-item clickable" onClick={() => navigate('/invoices')}>
+            <span className="snapshot-label">Proofs Pending Review</span>
+            <strong className="snapshot-value">{pendingProofsCount}</strong>
+          </button>
+        </div>
+      )}
+
       <div className="stats-grid">
         {statsCards.map(({ label, value, icon: Icon, detail }) => (
           <div key={label} className="stat-card">
-            <Icon className="stat-watermark" />
             <div className="stat-header">
               <span className="stat-label">{label}</span>
-              <Icon size={20} className="stat-icon" />
+              <Icon size={18} className="stat-icon" />
             </div>
             <div className="stat-value">{typeof value === 'number' ? value.toLocaleString() : value}</div>
             {detail && <div className="stat-detail">{detail}</div>}

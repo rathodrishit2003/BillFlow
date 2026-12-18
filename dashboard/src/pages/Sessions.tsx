@@ -18,6 +18,7 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import {
+  authApi,
   sessionApi,
   type Session,
   type SessionConfig,
@@ -111,8 +112,26 @@ export function Sessions() {
   const toast = useToast();
   const { error: showErrorToast } = useToastActions();
   const { canWrite, isAdmin, scoped, deniedPermissions = [] } = useRole();
-  // Creating a session and changing its proxy are refused for any session-scoped key, whatever its role.
-  const canCreate = canWrite && !scoped;
+  const [isAccountUser, setIsAccountUser] = useState(false);
+  useEffect(() => {
+    if (!scoped || !canWrite) return;
+    let active = true;
+    authApi
+      .getSession()
+      .then(res => (res.ok ? res.json() : null))
+      .then((data: { email?: unknown } | null) => {
+        if (active && typeof data?.email === 'string' && data.email.length > 0) {
+          setIsAccountUser(true);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [scoped, canWrite]);
+
+  // Creating a session is allowed for unscoped keys and signed-in email accounts (via /auth/account-sessions).
+  const canCreate = canWrite && (!scoped || isAccountUser);
   const canEditProxy = isAdmin && !scoped;
   // The QR and the pairing code are operator reads of sessions:pair, so a key without them is offered neither.
   const canPair = canWrite && !deniedPermissions.includes('sessions:pair');
@@ -294,6 +313,7 @@ export function Sessions() {
     creating,
     handleCreate,
   } = useSessionCreateForm({
+    useOwnSessionEndpoint: scoped && isAccountUser,
     onCreated: newSession => {
       // Functional append: never capture a stale `sessions` (a WS or fetch between the await and the
       // setState would otherwise drop a row). Then invalidate the prefix so stats/groups/chats refresh.

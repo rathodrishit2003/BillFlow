@@ -108,6 +108,10 @@ export enum ApiKeyCapability {
   PLUGINS_WRITE = 'plugins:write',
   /** Manage integration instances and redrive deliveries. */
   INTEGRATIONS_MANAGE = 'integrations:manage',
+  /** Read invoice, customer, product, profile and invoice activity data. */
+  INVOICES_READ = 'invoices:read',
+  /** Create or modify invoice, customer, product and business profile data. */
+  INVOICES_WRITE = 'invoices:write',
   /** Create, update, revoke or delete API keys. */
   APIKEYS_MANAGE = 'apikeys:manage',
 }

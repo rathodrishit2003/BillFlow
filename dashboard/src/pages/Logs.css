@@ -124,7 +124,7 @@
 }
 
 .logs-page .logs-table .table-row:not(.header):hover {
-  background: rgba(37, 211, 102, 0.05);
+  background: rgba(79, 70, 229, 0.05);
 }
 
 .logs-page .timestamp {
@@ -263,7 +263,7 @@
 .logs-page .page-numbers button.active {
   background: var(--primary);
   border-color: var(--primary);
-  color: #0f172a;
+  color: var(--on-primary, #ffffff);
 }
 
 /* Empty Table State */

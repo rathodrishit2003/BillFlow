@@ -52,7 +52,7 @@
   padding: 0.5rem 1rem;
   border-radius: 6px;
   background: var(--primary);
-  color: #0f172a;
+  color: var(--on-primary, #ffffff);
   border: none;
   font-size: 0.875rem;
   font-weight: 600;
@@ -230,7 +230,7 @@
 
 .number-checker .nc-btn-primary {
   background: var(--primary);
-  color: #0f172a;
+  color: var(--on-primary, #ffffff);
 }
 
 .number-checker .nc-btn-primary:hover:not(:disabled) {
@@ -541,7 +541,7 @@
 
 .number-checker .nc-filter-btn.active {
   background: var(--primary);
-  color: #0f172a;
+  color: var(--on-primary, #ffffff);
   border-color: var(--primary);
 }
 
@@ -590,8 +590,8 @@
 }
 
 .number-checker .nc-format-pill.highlight {
-  background: rgba(37, 211, 102, 0.12);
-  border-color: rgba(37, 211, 102, 0.35);
+  background: var(--primary-soft);
+  border-color: rgba(79, 70, 229, 0.35);
   color: var(--primary-text);
   font-weight: 600;
 }
@@ -604,8 +604,8 @@
   font-size: 0.8125rem;
   padding: 0.55rem 0.85rem;
   border-radius: var(--radius);
-  background: rgba(37, 211, 102, 0.08);
-  border: 1px solid rgba(37, 211, 102, 0.25);
+  background: rgba(79, 70, 229, 0.08);
+  border: 1px solid rgba(79, 70, 229, 0.25);
   color: var(--text-primary);
   margin-top: 0.5rem;
 }

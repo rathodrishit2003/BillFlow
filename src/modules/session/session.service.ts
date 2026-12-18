@@ -160,6 +160,7 @@ export const AUTOSTART_SHUTDOWN_WAIT_MS = 5_000;
 /** List window for {@link SessionService.findAll}, plus an optional exact session-name filter. */
 export interface SessionListOptions extends ListOptions {
   name?: string;
+  ownerApiKeyId?: string | null;
 }
 
 /**
@@ -573,7 +574,7 @@ export class SessionService implements OnModuleDestroy, OnModuleInit, OnApplicat
     }
   }
 
-  async create(dto: CreateSessionDto): Promise<Session> {
+  async create(dto: CreateSessionDto, ownerApiKeyId?: string | null): Promise<Session> {
     // Check if session with same name exists
     const existing = await this.sessionRepository.findOne({
       where: { name: dto.name },
@@ -589,6 +590,7 @@ export class SessionService implements OnModuleDestroy, OnModuleInit, OnApplicat
       proxyUrl: dto.proxyUrl || null,
       proxyType: dto.proxyType || null,
       status: SessionStatus.CREATED,
+      ownerApiKeyId: ownerApiKeyId ?? null,
     });
 
     // The findOne pre-check above is a fast path for the common case, but it's a check-then-insert
@@ -648,7 +650,14 @@ export class SessionService implements OnModuleDestroy, OnModuleInit, OnApplicat
     if (typeof opts.name === 'string' && opts.name.length > 0) {
       where.name = opts.name;
     }
-    if (Object.keys(where).length > 0) {
+    if ((!allowedSessions || allowedSessions.length === 0) && opts.ownerApiKeyId) {
+      // Unscoped callers (including Super Admin) only see their own WhatsApp sessions or legacy unowned ones,
+      // never private WhatsApp sessions owned by another business account.
+      options.where = [
+        { ...where, ownerApiKeyId: opts.ownerApiKeyId },
+        { ...where, ownerApiKeyId: IsNull() },
+      ];
+    } else if (Object.keys(where).length > 0) {
       options.where = where;
     }
     const sessions = await this.sessionRepository.find(options);
@@ -2273,7 +2282,7 @@ export class SessionService implements OnModuleDestroy, OnModuleInit, OnApplicat
    */
   async getStats(
     allowedSessions?: string[] | null,
-    options?: { includeMemoryUsage?: boolean },
+    options?: { includeMemoryUsage?: boolean; ownerApiKeyId?: string | null },
   ): Promise<{
     total: number;
     active: number;
@@ -2295,6 +2304,10 @@ export class SessionService implements OnModuleDestroy, OnModuleInit, OnApplicat
       .addSelect('COUNT(session.id)', 'count');
     if (scope) {
       qb.where('session.id IN (:...scope)', { scope });
+    } else if (options?.ownerApiKeyId) {
+      qb.where('(session.ownerApiKeyId = :ownerId OR session.ownerApiKeyId IS NULL)', {
+        ownerId: options.ownerApiKeyId,
+      });
     }
     const rows = await qb.groupBy('session.status').getRawMany<{ status: string; count: string }>();
 

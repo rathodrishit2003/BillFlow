@@ -61,7 +61,7 @@
 }
 
 .infrastructure-page .status-indicator.connected {
-  background: rgba(37, 211, 102, 0.1);
+  background: var(--primary-soft);
   color: var(--primary-text);
 }
 
@@ -100,7 +100,7 @@
 
 .infrastructure-page .radio-option.selected {
   border-color: var(--primary);
-  background: rgba(37, 211, 102, 0.05);
+  background: rgba(79, 70, 229, 0.05);
 }
 
 /* Hidden but focusable: display: none would take the radio out of the tab order, and the arrow keys
@@ -208,7 +208,7 @@
 .infrastructure-page .form-group select:focus {
   box-shadow:
     0 0 0 1px var(--focus-ring),
-    0 0 0 3px rgba(37, 211, 102, 0.1);
+    0 0 0 3px rgba(79, 70, 229, 0.1);
 }
 
 .infrastructure-page .form-group small {

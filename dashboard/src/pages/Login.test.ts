@@ -12,6 +12,7 @@ import { createElement } from 'react';
 let sentKey: string | null = null;
 let sentUrl: string | null = null;
 let sentCredentials: RequestCredentials | undefined;
+let sentBody: string | null = null;
 let reply: () => Response = okReply;
 // The GET that follows a successful exchange: it only succeeds when the browser kept the session cookie.
 let confirmReply: () => Response = okReply;
@@ -30,17 +31,27 @@ function installFetchStub(): void {
   globalThis.fetch = ((input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
     const method = init?.method ?? 'GET';
+    if (url.endsWith('/api/auth/dev-key')) {
+      return Promise.resolve(
+        new Response(JSON.stringify({ enabled: false }), { headers: { 'Content-Type': 'application/json' } }),
+      );
+    }
     requests.push(`${method} ${url}`);
     if (method === 'GET') return Promise.resolve(confirmReply());
     sentUrl = url;
     sentKey = new Headers(init?.headers).get('X-API-Key');
     sentCredentials = init?.credentials;
+    sentBody = typeof init?.body === 'string' ? init.body : null;
     return Promise.resolve(reply());
   }) as typeof fetch;
 }
 
 let rtl: typeof import('@testing-library/react');
 let Login: (typeof import('./Login.tsx'))['Login'];
+
+function selectApiKeyLogin(): void {
+  rtl.fireEvent.click(rtl.screen.getByRole('button', { name: 'Administrator setup / API-key sign in' }));
+}
 
 before(async () => {
   const { installJsdomGlobals } = await import('../test-helpers/jsdom.ts');
@@ -58,6 +69,7 @@ afterEach(() => {
   sentKey = null;
   sentUrl = null;
   sentCredentials = undefined;
+  sentBody = null;
   reply = okReply;
   confirmReply = okReply;
   requests.length = 0;
@@ -75,6 +87,7 @@ test('a key pasted with surrounding whitespace is exchanged at /auth/session tri
     }),
   );
 
+  selectApiKeyLogin();
   fireEvent.change(screen.getByLabelText('API Key'), { target: { value: '  owa_k1_secret ' } });
   fireEvent.click(screen.getByRole('button', { name: 'Connect' }));
 
@@ -93,6 +106,7 @@ test('a key pasted with surrounding whitespace is exchanged at /auth/session tri
 async function submitAndReadError(): Promise<string> {
   const { screen, fireEvent } = rtl;
   rtl.render(createElement(Login, { onLogin: () => assert.fail('a refused key signed in') }));
+  selectApiKeyLogin();
   fireEvent.change(screen.getByLabelText('API Key'), { target: { value: 'owa_k1_secret' } });
   fireEvent.click(screen.getByRole('button', { name: 'Connect' }));
   const message = await rtl.waitFor(() => {
@@ -160,6 +174,7 @@ for (const [label, body] of [
     // Recorded, not thrown: the form's own catch would turn a throw here into the very error this test expects.
     const logins: unknown[] = [];
     rtl.render(createElement(Login, { onLogin: ((session: unknown) => logins.push(session)) as never }));
+    selectApiKeyLogin();
     fireEvent.change(screen.getByLabelText('API Key'), { target: { value: 'owa_k1_secret' } });
     fireEvent.click(screen.getByRole('button', { name: 'Connect' }));
     await rtl.waitFor(() => assert.ok(logins.length > 0 || document.querySelector('.error-message')));
@@ -171,6 +186,43 @@ for (const [label, body] of [
 test('a refusal other than 401 without a message is a connection error, not an invalid key', async () => {
   reply = () => new Response('', { status: 403 });
   assert.equal(await submitAndReadError(), 'Unable to connect to server. Please try again.');
+});
+
+test('email sign-in sends credentials to the account endpoint and reports the forced password change', async () => {
+  reply = () =>
+    new Response(
+      JSON.stringify({
+        valid: true,
+        role: 'operator',
+        scoped: true,
+        apiKeyId: 'account-key',
+        email: 'alex@example.com',
+        displayName: 'Alex',
+        mustChangePassword: true,
+      }),
+      { headers: { 'Content-Type': 'application/json' } },
+    );
+  const logins: unknown[] = [];
+  rtl.render(createElement(Login, { onLogin: ((session: unknown) => logins.push(session)) as never }));
+  rtl.fireEvent.change(rtl.screen.getByLabelText('Email'), { target: { value: 'alex@example.com' } });
+  rtl.fireEvent.change(rtl.screen.getByLabelText('Password'), { target: { value: 'temporary-password' } });
+  rtl.fireEvent.click(rtl.screen.getByRole('button', { name: 'Sign in' }));
+
+  await rtl.waitFor(() => assert.equal(logins.length, 1));
+  assert.equal(sentUrl, '/api/auth/account-session');
+  assert.equal(sentCredentials, 'include');
+  assert.deepEqual(JSON.parse(sentBody ?? '{}'), { email: 'alex@example.com', password: 'temporary-password' });
+  assert.deepEqual(requests, ['POST /api/auth/account-session', 'GET /api/auth/session']);
+  assert.deepEqual(logins[0], {
+    role: 'operator',
+    engineType: undefined,
+    scoped: true,
+    apiKeyId: 'account-key',
+    deniedPermissions: [],
+    email: 'alex@example.com',
+    displayName: 'Alex',
+    mustChangePassword: true,
+  });
 });
 
 test('the login form aligns to the document direction, which is set on <html>', () => {

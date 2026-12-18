@@ -731,7 +731,7 @@
   font-size: 0.8125rem;
   font-weight: 600;
   background: var(--primary);
-  color: #0f172a;
+  color: var(--on-primary, #ffffff);
   border: none;
   border-radius: 6px;
   cursor: pointer;

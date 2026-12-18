@@ -63,6 +63,24 @@ test('startup validation: ok + role also carries the engine the server reports',
   });
 });
 
+test('startup validation preserves account email and forces temporary-password changes', () => {
+  assert.deepEqual(
+    resolveStartupValidation(200, {
+      valid: true,
+      role: 'operator',
+      email: 'alex@example.com',
+      mustChangePassword: true,
+    }),
+    {
+      action: 'role',
+      role: 'operator',
+      scoped: false,
+      email: 'alex@example.com',
+      mustChangePassword: true,
+    },
+  );
+});
+
 test('startup validation: ok + role carries whether the key is session-scoped', () => {
   assert.deepEqual(resolveStartupValidation(200, { valid: true, role: 'admin', scoped: true }), {
     action: 'role',
@@ -126,6 +144,13 @@ interface FetchCall {
 
 const fetchCalls: FetchCall[] = [];
 
+function jsonResponse(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  });
+}
+
 // Per-test session state returned by POST /auth/session and GET /auth/session.
 let sessionBody: {
   valid?: boolean;
@@ -149,6 +174,9 @@ function installFetchStub(): void {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
     const method = init?.method ?? 'GET';
     const path = url.replace(/^https?:\/\/[^/]+/, '');
+    if (path === '/api/auth/dev-key') {
+      return Promise.resolve(jsonResponse({ enabled: false }));
+    }
     fetchCalls.push({ method, path, credentials: init?.credentials });
 
     let status = 200;
@@ -243,6 +271,7 @@ afterEach(() => {
 // the POST /auth/session response.
 async function signIn(apiKey: string): Promise<void> {
   const { screen, waitFor, fireEvent } = rtl;
+  fireEvent.click(await screen.findByRole('button', { name: 'Administrator setup / API-key sign in' }));
   const input = await screen.findByLabelText('API Key');
   fireEvent.change(input, { target: { value: apiKey } });
   fireEvent.submit(input.closest('form')!);
@@ -271,6 +300,7 @@ test('a fresh sign-in exchanges the key at POST /auth/session without storing ra
 test('a sign-in whose session cookie the browser did not keep stays on the login form and says why', async () => {
   browserKeepsCookie = false;
   rtl.render(createElement(App));
+  rtl.fireEvent.click(await rtl.screen.findByRole('button', { name: 'Administrator setup / API-key sign in' }));
   const input = await rtl.screen.findByLabelText('API Key');
   rtl.fireEvent.change(input, { target: { value: 'fresh-key' } });
   rtl.fireEvent.submit(input.closest('form')!);
@@ -399,7 +429,7 @@ test('cross-tab auth sync clears a sibling tab on logout without sending a secon
     }),
   );
 
-  await rtl.waitFor(() => assert.ok(document.getElementById('apiKey')));
+  await rtl.screen.findByRole('button', { name: 'Administrator setup / API-key sign in' });
   assert.equal(sessionStorage.getItem(ACTOR_ID_KEY), null);
   assert.equal(
     fetchCalls.some(c => c.method === 'DELETE' && c.path === '/api/auth/session'),

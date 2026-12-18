@@ -37,7 +37,7 @@ const tooltipStyles = {
 // repeats here or in the fallback palette, so no known type shares its color, not even with a type
 // that falls back.
 const TYPE_COLORS: Record<string, string> = {
-  text: '#25d366',
+  text: '#4f46e5',
   image: '#3b82f6',
   contact: '#a855f7',
   document: '#f59e0b',
@@ -126,12 +126,12 @@ export function DashboardCharts() {
               <AreaChart data={timeSeries} margin={{ top: 8, right: 12, left: -12, bottom: 0 }}>
                 <defs>
                   <linearGradient id="gSent" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#25d366" stopOpacity={0.4} />
-                    <stop offset="95%" stopColor="#25d366" stopOpacity={0} />
+                    <stop offset="5%" stopColor="#6366f1" stopOpacity={0.4} />
+                    <stop offset="95%" stopColor="#6366f1" stopOpacity={0} />
                   </linearGradient>
                   <linearGradient id="gReceived" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.4} />
-                    <stop offset="95%" stopColor="#3b82f6" stopOpacity={0} />
+                    <stop offset="5%" stopColor="#06b6d4" stopOpacity={0.4} />
+                    <stop offset="95%" stopColor="#06b6d4" stopOpacity={0} />
                   </linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
@@ -143,7 +143,7 @@ export function DashboardCharts() {
                   type="monotone"
                   dataKey="sent"
                   name={t('dashboard.charts.sent')}
-                  stroke="#25d366"
+                  stroke="#6366f1"
                   fill="url(#gSent)"
                   strokeWidth={2}
                 />
@@ -151,7 +151,7 @@ export function DashboardCharts() {
                   type="monotone"
                   dataKey="received"
                   name={t('dashboard.charts.received')}
-                  stroke="#3b82f6"
+                  stroke="#06b6d4"
                   fill="url(#gReceived)"
                   strokeWidth={2}
                 />
@@ -197,7 +197,7 @@ export function DashboardCharts() {
                     tickFormatter={(label: string) => isolate(shortenLabel(String(label)))}
                   />
                   <Tooltip {...tooltipStyles} />
-                  <Bar dataKey="count" name={t('dashboard.charts.messages')} fill="#25d366" radius={[0, 4, 4, 0]} />
+                  <Bar dataKey="count" name={t('dashboard.charts.messages')} fill="#6366f1" radius={[0, 6, 6, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             )}

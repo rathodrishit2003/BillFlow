@@ -202,6 +202,8 @@ export type StartupValidation =
       engineType?: string;
       apiKeyId?: string;
       deniedPermissions?: string[];
+      mustChangePassword?: boolean;
+      email?: string;
     }
   | { action: 'logout' }
   | { action: 'keep' };
@@ -224,6 +226,8 @@ export function resolveStartupValidation(
     scoped?: unknown;
     apiKeyId?: unknown;
     deniedPermissions?: unknown;
+    mustChangePassword?: unknown;
+    email?: unknown;
   } | null,
 ): StartupValidation {
   if (status === 401 || status === 403) return { action: 'logout' };
@@ -235,6 +239,8 @@ export function resolveStartupValidation(
     if (Array.isArray(body.deniedPermissions)) {
       decision.deniedPermissions = normalizeDeniedPermissions(body.deniedPermissions);
     }
+    if (body.mustChangePassword === true) decision.mustChangePassword = true;
+    if (typeof body.email === 'string') decision.email = body.email;
     return decision;
   }
   return { action: 'keep' };

@@ -47,6 +47,7 @@ import { setRequestActor } from '../../../common/services/request-context';
 import { AuditService } from '../../audit/audit.service';
 import { AuditAction } from '../../audit/entities/audit-log.entity';
 import { allowUnauthenticatedAuditRow } from '../../audit/auth-failure-audit-limiter';
+import { UserAccountService } from '../user-account.service';
 
 @Injectable()
 export class ApiKeyGuard implements CanActivate {
@@ -57,6 +58,7 @@ export class ApiKeyGuard implements CanActivate {
     private readonly auditService: AuditService,
     private readonly chatScope: ChatScopeService,
     @Optional() private readonly browserSessionService?: BrowserSessionService,
+    @Optional() private readonly userAccountService?: UserAccountService,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -165,6 +167,12 @@ export class ApiKeyGuard implements CanActivate {
       assertBrowserCsrfSafe(request, trustedProxies);
     }
 
+    if (sessionId && typeof this.userAccountService?.isSessionOwnedByAnotherKey === 'function') {
+      if (await this.userAccountService.isSessionOwnedByAnotherKey(sessionId, apiKey.id)) {
+        throw new ForbiddenException('WhatsApp sessions are private to their owner account');
+      }
+    }
+
     if (requiredRole && !this.authService.hasPermission(apiKey, requiredRole)) {
       throw new ForbiddenException(`Insufficient permissions. Required: ${requiredRole}`);
     }
@@ -248,6 +256,19 @@ export class ApiKeyGuard implements CanActivate {
 
     // Attach API key to request for use in controllers
     (request as Request & { apiKey: typeof apiKey }).apiKey = apiKey;
+    if (this.userAccountService) {
+      const account = await this.userAccountService.getByApiKeyId(apiKey.id);
+      if (account?.mustChangePassword) {
+        const path = (request.originalUrl || request.path).split('?')[0].toLowerCase();
+        const allowed =
+          path.endsWith('/auth/session') ||
+          path.endsWith('/auth/change-password') ||
+          path.endsWith('/auth/session/');
+        if (!allowed) {
+          throw new ForbiddenException('Change your temporary password before using the gateway');
+        }
+      }
+    }
     // Expose the trusted-proxy-aware client IP so controllers (e.g. the audit trail on key lifecycle
     // ops) reuse the already-resolved value instead of re-deriving it.
     (request as Request & { clientIp?: string }).clientIp = clientIp;

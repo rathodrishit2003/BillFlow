@@ -159,6 +159,7 @@ for (const role of ['operator', 'admin']) {
 
 for (const [page, capability] of [
   ['api-keys', 'apikeys:manage'],
+  ['accounts', 'apikeys:manage'],
   ['infrastructure', 'infra:read'],
   ['plugins', 'plugins:read'],
   ['logs', 'audit:read'],
@@ -228,6 +229,9 @@ test('a startup validation that lands after a sign-in with another key is ignore
     });
     rtl.fireEvent.click(logout);
     const input = await rtl.waitFor(() => {
+      if (!document.getElementById('apiKey')) {
+        rtl.fireEvent.click(rtl.screen.getByRole('button', { name: 'Administrator setup / API-key sign in' }));
+      }
       const field = document.getElementById('apiKey');
       assert.ok(field);
       return field;
@@ -298,7 +302,12 @@ test('signing out ends a bulk Number Checker run, and the next sign-in starts wi
   const { lookups, restore } = await startBulkRun();
   try {
     rtl.fireEvent.click(document.querySelector('.logout-btn')!);
-    await rtl.waitFor(() => assert.ok(document.getElementById('apiKey')));
+    await rtl.waitFor(() => {
+      if (!document.getElementById('apiKey')) {
+        rtl.fireEvent.click(rtl.screen.getByRole('button', { name: 'Administrator setup / API-key sign in' }));
+      }
+      assert.ok(document.getElementById('apiKey'));
+    });
     await new Promise(resolve => setTimeout(resolve, 1_500));
     assert.deepEqual(lookups, ['911111111111']);
 

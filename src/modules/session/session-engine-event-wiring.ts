@@ -447,6 +447,10 @@ export class SessionEngineEventWiring {
         const payload = { sessionId: id, ...event };
         host.eventsGateway.emitPollVote(id, payload);
         void host.webhookService.dispatch(id, 'poll.vote', payload);
+        void host.hookManager?.execute('poll:vote', event, {
+          sessionId: id,
+          source: 'Engine',
+        });
       },
       onGroupEvent: (event): void => {
         if (!host.isLiveEngine(id, engine) || !owns()) return;

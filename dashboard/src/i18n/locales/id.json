@@ -6,7 +6,7 @@
     }
   },
   "common": {
-    "appName": "OpenWA",
+    "appName": "BillFlow",
     "updateAvailable": "v{{version}} tersedia",
     "loading": "Memuat...",
     "cancel": "Batal",

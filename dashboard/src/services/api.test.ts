@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 
 let sessionApi: (typeof import('./api.ts'))['sessionApi'];
 let pluginsApi: (typeof import('./api.ts'))['pluginsApi'];
+let authApi: (typeof import('./api.ts'))['authApi'];
 const navigations: string[] = [];
 
 before(async () => {
@@ -18,7 +19,7 @@ before(async () => {
     configurable: true,
     writable: true,
   });
-  ({ sessionApi, pluginsApi } = await import('./api.ts'));
+  ({ sessionApi, pluginsApi, authApi } = await import('./api.ts'));
 });
 
 beforeEach(() => {
@@ -72,8 +73,27 @@ test('a role 403 keeps the session actor and rejects with the status', async () 
     assert.equal(err.message, 'Insufficient permissions. Required: operator');
     return true;
   });
+
   assert.equal(sessionStorage.getItem('openwa_api_key_id'), 'key-actor-1');
   assert.deepEqual(navigations, []);
+});
+
+test('changePassword accepts the successful 204 response', async () => {
+  let requestUrl = '';
+  let requestInit: RequestInit | undefined;
+  globalThis.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
+    requestUrl = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+    requestInit = init;
+    return Promise.resolve(new Response(null, { status: 204 }));
+  }) as typeof fetch;
+
+  await authApi.changePassword('a-new-password-long-enough');
+
+  assert.equal(requestUrl, '/api/auth/change-password');
+  assert.equal(requestInit?.method, 'POST');
+  assert.equal(requestInit?.credentials, 'include');
+  assert.equal(new Headers(requestInit?.headers).get('X-Requested-With'), 'OpenWA-Dashboard');
+  assert.deepEqual(JSON.parse(String(requestInit?.body)), { newPassword: 'a-new-password-long-enough' });
 });
 
 test('all request shapes send cookie credentials and X-Requested-With without an X-API-Key header', async () => {

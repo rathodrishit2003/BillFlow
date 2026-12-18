@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { sessionApi, type Session } from '../services/api';
+import { authApi, sessionApi, type Session } from '../services/api';
 import { isValidProxyUrl } from '../utils/sessionForm';
 import { useToast } from './useToast';
 
 export interface UseSessionCreateFormArgs {
   onCreated: (session: Session) => void;
   onFailed: (message: string) => void;
+  useOwnSessionEndpoint?: boolean;
 }
 
 export interface SessionCreateForm {
@@ -29,7 +30,11 @@ export interface SessionCreateForm {
  * Its only outward edges are the created `Session` and a failure message: the page owns appending to
  * `sessions` and invalidating the shared query cache, so this hook stays independent of that state.
  */
-export function useSessionCreateForm({ onCreated, onFailed }: UseSessionCreateFormArgs): SessionCreateForm {
+export function useSessionCreateForm({
+  onCreated,
+  onFailed,
+  useOwnSessionEndpoint = false,
+}: UseSessionCreateFormArgs): SessionCreateForm {
   const { t } = useTranslation();
   const toast = useToast();
   const [showCreateModal, setShowCreateModal] = useState(false);
@@ -67,10 +72,12 @@ export function useSessionCreateForm({ onCreated, onFailed }: UseSessionCreateFo
     const submittedAt = draftEdits.current;
     try {
       setCreating(true);
-      const newSession = await sessionApi.create(
-        newSessionName,
-        useProxy && proxyUrl.trim() ? { proxyUrl: proxyUrl.trim() } : undefined,
-      );
+      const newSession = useOwnSessionEndpoint
+        ? await authApi.createOwnSession(newSessionName)
+        : await sessionApi.create(
+            newSessionName,
+            useProxy && proxyUrl.trim() ? { proxyUrl: proxyUrl.trim() } : undefined,
+          );
       if (draftEdits.current === submittedAt) {
         setNewSessionName('');
         resetProxyFields();

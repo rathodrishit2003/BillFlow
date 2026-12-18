@@ -1,0 +1,201 @@
+.accounts-page {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.accounts-panel {
+  background: var(--bg-white);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg, 12px);
+  padding: 1.25rem;
+}
+
+.accounts-panel h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin: 0 0 1rem;
+  font-size: 1.05rem;
+}
+
+.accounts-form {
+  display: grid;
+  gap: 1rem;
+  max-width: 720px;
+}
+
+.accounts-form > label {
+  display: grid;
+  gap: 0.4rem;
+  font-weight: 600;
+}
+
+.accounts-form input:not([type='checkbox']) {
+  width: 100%;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius);
+  background: var(--bg-white);
+  color: var(--text-primary);
+}
+
+.accounts-form input:focus-visible,
+.accounts-session-option input:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.accounts-form fieldset {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.8rem;
+}
+
+.accounts-form legend {
+  padding: 0 0.3rem;
+  font-weight: 600;
+}
+
+.accounts-form legend span,
+.accounts-session-option small {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  font-weight: 400;
+}
+
+.accounts-session-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 0.5rem;
+}
+
+.accounts-session-option {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.65rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.accounts-session-option span {
+  display: grid;
+  gap: 0.15rem;
+}
+
+.accounts-create-btn,
+.accounts-temp-password button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  width: fit-content;
+  padding: 0.65rem 0.9rem;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--primary);
+  color: var(--on-primary, white);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.accounts-create-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.accounts-temp-password {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 1rem;
+  padding: 1rem;
+  border: 1px solid var(--success, #198754);
+  border-radius: var(--radius);
+  background: var(--bg-light);
+}
+
+.accounts-temp-password p {
+  margin: 0.3rem 0 0.7rem;
+  color: var(--text-secondary);
+}
+
+.accounts-temp-password code {
+  overflow-wrap: anywhere;
+  font-size: 1rem;
+}
+
+.accounts-list {
+  display: grid;
+}
+
+.accounts-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.9rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.accounts-row:last-child {
+  border-bottom: 0;
+}
+
+.accounts-row > div:first-child {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.accounts-row span,
+.accounts-row small {
+  color: var(--text-secondary);
+}
+
+.accounts-status {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.accounts-status .active,
+.accounts-status .inactive,
+.accounts-status .password-status {
+  padding: 0.25rem 0.5rem;
+  border-radius: 999px;
+  background: var(--bg-light);
+  font-size: 0.78rem;
+}
+
+.accounts-status .active {
+  color: var(--success-text, #167143);
+}
+
+.accounts-status .inactive,
+.accounts-status .password-status {
+  color: var(--warning-text, #875f00);
+}
+
+.accounts-loading,
+.accounts-empty {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--text-secondary);
+}
+
+.accounts-error {
+  color: var(--error-text);
+}
+
+@media (max-width: 600px) {
+  .accounts-row,
+  .accounts-temp-password {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

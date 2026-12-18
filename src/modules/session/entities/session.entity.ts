@@ -106,6 +106,9 @@ export class Session {
   @Column({ type: 'varchar', length: 20, nullable: true })
   desiredState!: 'stopped' | 'deleting' | 'deleting-stopped' | null;
 
+  @Column({ type: 'varchar', length: 36, nullable: true })
+  ownerApiKeyId!: string | null;
+
   @CreateDateColumn()
   createdAt!: Date;
 

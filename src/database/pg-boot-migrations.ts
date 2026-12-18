@@ -70,6 +70,18 @@ export async function createBootDataSource(
         await runner.release();
       }
       await dataSource.synchronize();
+      const ownerBackfill = dataSource.createQueryRunner();
+      try {
+        for (const table of ['business_profiles', 'invoice_customers', 'invoice_products', 'invoices']) {
+          if ((await ownerBackfill.hasTable(table)) && (await ownerBackfill.hasColumn(table, 'ownerApiKeyId'))) {
+            await ownerBackfill.query(
+              `UPDATE "${table}" SET "ownerApiKeyId" = 'legacy-admin' WHERE "ownerApiKeyId" IS NULL`,
+            );
+          }
+        }
+      } finally {
+        await ownerBackfill.release();
+      }
       // synchronize rebuilds `messages` without its rowids, so the index it kept can now name other messages.
       // Never fail boot over the index: if this repair fails, the search provider's own start-up check re-indexes
       // what it finds orphaned, and the next boot repairs the rest.

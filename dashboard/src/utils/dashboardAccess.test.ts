@@ -11,6 +11,8 @@ test('every dashboard page is visible with an empty capability blocklist', () =>
 
 test('a page is hidden when any capability its primary surface needs is blocked', () => {
   assert.equal(canAccessDashboardPage('/sessions', ['sessions:read']), false);
+  assert.equal(canAccessDashboardPage('/accounts', ['apikeys:manage']), false);
+  assert.equal(canAccessDashboardPage('/invoices', ['invoices:read']), false);
   assert.equal(canAccessDashboardPage('/chats', ['chats:read']), false);
   assert.equal(canAccessDashboardPage('/chats', ['messages:read']), false);
   assert.equal(canAccessDashboardPage('/message-tester', ['sessions:read']), false);

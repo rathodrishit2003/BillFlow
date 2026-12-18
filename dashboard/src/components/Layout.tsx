@@ -25,6 +25,13 @@ import {
   PanelRightOpen,
   Languages,
   UserCheck,
+  Receipt,
+  Users,
+  FilePlus2,
+  Package,
+  Bot,
+  Building2,
+  Palette,
 } from 'lucide-react';
 import { useTheme } from '../hooks/useTheme';
 import { useRole, type UserRole } from '../hooks/useRole';
@@ -41,19 +48,27 @@ interface LayoutProps {
 
 // unscopedOnly: every route behind the page refuses a key restricted to selected sessions, whatever its role.
 const allNavItems = [
-  { to: '/', icon: LayoutDashboard, key: 'dashboard' as const, adminOnly: false },
-  { to: '/sessions', icon: Smartphone, key: 'sessions' as const, adminOnly: false },
-  { to: '/chats', icon: MessageSquare, key: 'chats' as const, adminOnly: false },
-  { to: '/number-checker', icon: UserCheck, key: 'numberChecker' as const, adminOnly: false },
-  { to: '/webhooks', icon: Webhook, key: 'webhooks' as const, adminOnly: false },
-  { to: '/templates', icon: ClipboardList, key: 'templates' as const, adminOnly: false },
-  { to: '/api-keys', icon: Key, key: 'apiKeys' as const, adminOnly: true, unscopedOnly: true },
-  { to: '/message-tester', icon: Send, key: 'messageTester' as const, adminOnly: false },
+  { to: '/', icon: LayoutDashboard, key: 'dashboard' as const, label: undefined, section: 'workspace' as const, adminOnly: false },
+  { to: '/create-bill', icon: FilePlus2, key: 'invoices' as const, label: 'Create Bill / Quote', section: 'workspace' as const, adminOnly: false },
+  { to: '/invoices', icon: Receipt, key: 'invoices' as const, label: 'Invoices & Quotes', section: 'workspace' as const, adminOnly: false },
+  { to: '/customers', icon: Users, key: 'invoices' as const, label: 'Customers', section: 'workspace' as const, adminOnly: false },
+  { to: '/products', icon: Package, key: 'invoices' as const, label: 'Products & Catalog', section: 'workspace' as const, adminOnly: false },
+  { to: '/bot-settings', icon: Bot, key: 'invoices' as const, label: 'AI Bot & Webhooks', section: 'workspace' as const, adminOnly: false },
+  { to: '/pdf-templates', icon: Palette, key: 'invoices' as const, label: 'PDF Templates', section: 'workspace' as const, adminOnly: false },
+  { to: '/business-profile', icon: Building2, key: 'invoices' as const, label: 'Business Profile', section: 'workspace' as const, adminOnly: false },
+  { to: '/sessions', icon: Smartphone, key: 'sessions' as const, label: undefined, section: 'workspace' as const, adminOnly: false },
+  { to: '/chats', icon: MessageSquare, key: 'chats' as const, label: undefined, section: 'workspace' as const, adminOnly: false },
+  { to: '/number-checker', icon: UserCheck, key: 'numberChecker' as const, label: undefined, section: 'tools' as const, adminOnly: false },
+  { to: '/templates', icon: ClipboardList, key: 'templates' as const, label: undefined, section: 'tools' as const, adminOnly: false },
+  { to: '/webhooks', icon: Webhook, key: 'webhooks' as const, label: undefined, section: 'tools' as const, adminOnly: false },
+  { to: '/message-tester', icon: Send, key: 'messageTester' as const, label: undefined, section: 'tools' as const, adminOnly: false },
+  { to: '/accounts', icon: Users, key: 'accounts' as const, label: undefined, section: 'admin' as const, adminOnly: true, unscopedOnly: true },
+  { to: '/api-keys', icon: Key, key: 'apiKeys' as const, label: undefined, section: 'admin' as const, adminOnly: true, unscopedOnly: true },
   // Backend /infra/* is ADMIN-only; hide the nav item from non-admins (UX + defense-in-depth).
-  { to: '/infrastructure', icon: Server, key: 'infrastructure' as const, adminOnly: true, unscopedOnly: true },
-  { to: '/plugins', icon: Puzzle, key: 'plugins' as const, adminOnly: true, unscopedOnly: true },
+  { to: '/infrastructure', icon: Server, key: 'infrastructure' as const, label: undefined, section: 'admin' as const, adminOnly: true, unscopedOnly: true },
+  { to: '/plugins', icon: Puzzle, key: 'plugins' as const, label: undefined, section: 'admin' as const, adminOnly: true, unscopedOnly: true },
   // Backend /audit is ADMIN-only too.
-  { to: '/logs', icon: FileText, key: 'logs' as const, adminOnly: true },
+  { to: '/logs', icon: FileText, key: 'logs' as const, label: undefined, section: 'admin' as const, adminOnly: true },
 ];
 
 const themeIcons = { light: Sun, dark: Moon, system: Monitor };
@@ -245,7 +260,7 @@ export function Layout({ onLogout, userRole }: LayoutProps) {
             {isMobileOpen ? <X size={24} /> : <Menu size={24} />}
           </button>
           <div className="mobile-brand">
-            <img src="/openwa_logo.webp" alt="OpenWA" className="sidebar-logo" />
+            <img src="/billflow_logo.svg" alt="BillFlow" className="sidebar-logo" />
             <span className="brand-name">{t('common.appName')}</span>
           </div>
           <div style={{ width: 40 }} />
@@ -260,7 +275,7 @@ export function Layout({ onLogout, userRole }: LayoutProps) {
         inert={isMobile && !isMobileOpen}
       >
         <div className="sidebar-header">
-          <img src="/openwa_logo.webp" alt="OpenWA" className="sidebar-logo" />
+          <img src="/billflow_logo.svg" alt="BillFlow" className="sidebar-logo" />
           {!collapsed && (
             <div className="sidebar-brand">
               <span className="brand-name">{t('common.appName')}</span>
@@ -303,20 +318,44 @@ export function Layout({ onLogout, userRole }: LayoutProps) {
         </div>
 
         <nav className="sidebar-nav">
-          {navItems.map(({ to, icon: Icon, key }) => {
-            const label = t(`nav.${key}`);
+          {(
+            [
+              { id: 'workspace', title: 'Workspace' },
+              { id: 'tools', title: 'Tools & Templates' },
+              { id: 'admin', title: 'Administration' },
+            ] as const
+          ).map(group => {
+            const groupItems = navItems.filter(item => item.section === group.id);
+            if (groupItems.length === 0) return null;
             return (
-              <NavLink
-                key={to}
-                to={to}
-                className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}
-                end={to === '/'}
-                onClick={handleNavClick}
-                title={label}
-              >
-                <Icon size={20} />
-                {!collapsed && <span>{label}</span>}
-              </NavLink>
+              <div key={group.id} className="nav-section">
+                {!collapsed && <div className="nav-section-label">{group.title}</div>}
+                {groupItems.map(({ to, icon: Icon, key, label: customLabel }) => {
+                  const rawLabel = t(`nav.${key}`);
+                  const label =
+                    customLabel ??
+                    (key === 'sessions' && rawLabel === 'Sessions'
+                      ? 'WhatsApp Connect'
+                      : key === 'chats' && rawLabel === 'Chats'
+                        ? 'Customer Chats'
+                        : rawLabel === `nav.${key}` && key === 'accounts'
+                          ? 'User Accounts'
+                          : rawLabel);
+                  return (
+                    <NavLink
+                      key={to}
+                      to={to}
+                      className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}
+                      end={to === '/'}
+                      onClick={handleNavClick}
+                      title={label}
+                    >
+                      <Icon size={18} />
+                      {!collapsed && <span>{label}</span>}
+                    </NavLink>
+                  );
+                })}
+              </div>
             );
           })}
         </nav>

@@ -6,7 +6,7 @@
     }
   },
   "common": {
-    "appName": "OpenWA",
+    "appName": "BillFlow",
     "updateAvailable": "v{{version}} उपलब्ध है",
     "loading": "लोड हो रहा है...",
     "cancel": "रद्द करें",
@@ -61,6 +61,7 @@
   },
   "nav": {
     "dashboard": "डैशबोर्ड",
+    "invoices": "चालान (Invoices)",
     "sessions": "सत्र (Sessions)",
     "chats": "चैट्स",
     "numberChecker": "नंबर चेकर",
@@ -392,7 +393,7 @@
     "sessionNotKept": "कुंजी स्वीकार हो गई, लेकिन इस ब्राउज़र ने सत्र कुकी (cookie) सहेजी नहीं। डैशबोर्ड और API एक ही साइट पर होने चाहिए, या एक ही ओरिजिन (origin) से परोसे जाने चाहिए।",
     "help": "मदद चाहिए?",
     "viewDocs": "दस्तावेज़ देखें",
-    "footer": "Yudhi Armyndharis और OpenWA समुदाय द्वारा ❤️ से बनाया गया",
+    "footer": "BillFlow · स्मार्ट इनवॉइसिंग और WhatsApp ऑटोमेशन",
     "version": "v{{version}} · {{date}}"
   },
   "dashboard": {

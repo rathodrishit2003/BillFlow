@@ -13,14 +13,23 @@ import { AuthValidateController } from './auth-validate.controller';
 import { BrowserSessionController } from './browser-session.controller';
 import { ApiKeyGuard } from './guards/api-key.guard';
 import { ProxyAwareThrottlerGuard } from '../../common/security/proxy-aware-throttler.guard';
+import { UserAccount } from './entities/user-account.entity';
+import { UserAccountService } from './user-account.service';
+import { UserAccountController } from './user-account.controller';
+import { Session } from '../session/entities/session.entity';
+import { BusinessProfile } from '../invoice/entities/business-profile.entity';
 
 @Global()
 @Module({
-  imports: [TypeOrmModule.forFeature([ApiKey, BrowserSession], 'main')],
-  controllers: [AuthController, AuthValidateController, BrowserSessionController],
+  imports: [
+    TypeOrmModule.forFeature([ApiKey, BrowserSession, UserAccount], 'main'),
+    TypeOrmModule.forFeature([Session, BusinessProfile], 'data'),
+  ],
+  controllers: [AuthController, AuthValidateController, BrowserSessionController, UserAccountController],
   providers: [
     AuthService,
     BrowserSessionService,
+    UserAccountService,
     ApiKeyUsageTracker,
     ChatScopeService,
     ActiveKeyIndex,

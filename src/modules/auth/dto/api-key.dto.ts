@@ -214,6 +214,15 @@ export class BrowserSessionResponseDto extends ValidateApiKeyResponseDto {
     example: '550e8400-e29b-41d4-a716-446655440000',
   })
   apiKeyId!: string;
+
+  @ApiPropertyOptional()
+  email?: string;
+
+  @ApiPropertyOptional()
+  displayName?: string;
+
+  @ApiPropertyOptional()
+  mustChangePassword?: boolean;
 }
 
 /** Result of `DELETE /auth/session`. */

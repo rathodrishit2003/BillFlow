@@ -136,7 +136,7 @@ export class SessionController {
     if (dto.config && isCapabilityDenied(apiKey, ApiKeyCapability.SESSIONS_CONFIG)) {
       throw new ForbiddenException(`API key is blocked from this capability (${ApiKeyCapability.SESSIONS_CONFIG})`);
     }
-    const session = await this.sessionService.create(dto);
+    const session = await this.sessionService.create(dto, apiKey?.id ?? null);
     await this.auditService.logInfo(AuditAction.SESSION_CREATED, {
       sessionId: session.id,
       sessionName: session.name,
@@ -190,6 +190,7 @@ export class SessionController {
       limit: limit ? parseInt(limit, 10) : undefined,
       offset: offset ? parseInt(offset, 10) : undefined,
       name,
+      ownerApiKeyId: apiKey?.id,
     });
     const now = await this.sessionService.leaseClockNow?.();
     return sessions.map(s => this.transformSession(s, now));
@@ -1124,6 +1125,9 @@ export class SessionController {
     // Scope aggregate stats to the key's allowedSessions so a session-restricted key cannot enumerate
     // global session counts/status, and expose process memory usage only to unscoped ADMIN callers.
     const includeMemoryUsage = apiKey?.role === ApiKeyRole.ADMIN && !apiKey.allowedSessions?.length;
-    return this.sessionService.getStats(apiKey?.allowedSessions, { includeMemoryUsage });
+    return this.sessionService.getStats(apiKey?.allowedSessions, {
+      includeMemoryUsage,
+      ownerApiKeyId: apiKey?.id,
+    });
   }
 }
