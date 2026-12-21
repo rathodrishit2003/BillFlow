@@ -50,6 +50,7 @@ import type { TFunction } from 'i18next';
 import { useSessionFeed } from '../hooks/useSessionFeed';
 import { useSessionCreateForm } from '../hooks/useSessionCreateForm';
 import { PageHeader } from '../components/PageHeader';
+import { ModuleGuide } from '../components/ModuleGuide';
 import { CustomSelect } from '../components/CustomSelect';
 import { Modal } from '../components/Modal';
 import './Sessions.css';
@@ -800,6 +801,7 @@ export function Sessions() {
           )
         }
       />
+      <ModuleGuide moduleId="sessions" />
 
       {/* The live feed is dead until the operator retries: the socket exhausted its attempts, or the
           server closed it, or the key blocks events:read and gets no feed (its Refresh reads the list

@@ -223,7 +223,7 @@ export class PdfGeneratorService {
       .fillColor(isDarkHeader ? '#FFFFFF' : accent)
       .fontSize(isQuotation ? 19 : 21)
       .font('Helvetica-Bold')
-      .text(isQuotation ? 'QUOTATION' : variant === 'classic_gst' ? 'TAX INVOICE' : 'INVOICE', rightColX, headerTop, {
+      .text(isQuotation ? 'ESTIMATE / QUOTE' : variant === 'classic_gst' ? 'FINAL TAX BILL' : 'FINAL BILL', rightColX, headerTop, {
         width: 185,
         align: 'right',
       });
@@ -495,7 +495,7 @@ export class PdfGeneratorService {
       .fontSize(11)
       .font('Helvetica-Bold')
       .fillColor(accent)
-      .text(`${isQuotation ? 'QUOTATION' : 'RECEIPT / BILL'} #${invoice.invoiceNumber}`, cardX + 20, y, {
+      .text(`${isQuotation ? 'ESTIMATE / QUOTE' : 'FINAL BILL'} #${invoice.invoiceNumber}`, cardX + 20, y, {
         width: cardW - 40,
         align: 'center',
       });

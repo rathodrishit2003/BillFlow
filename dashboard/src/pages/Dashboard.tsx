@@ -2,7 +2,7 @@ import { Suspense, useEffect, useState } from 'react';
 import { lazyWithRetry as lazy } from '../utils/lazyWithRetry';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { MessageSquare, Send, Webhook, Activity, Loader2, Receipt, Smartphone, ArrowRight } from 'lucide-react';
+import { MessageSquare, Send, Webhook, Activity, Loader2, Receipt, Smartphone, ArrowRight, CheckCircle2, Megaphone } from 'lucide-react';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { useRole } from '../hooks/useRole';
 import { useToast } from '../hooks/useToast';
@@ -14,10 +14,11 @@ import {
   useStatsOverviewQuery,
 } from '../hooks/queries';
 import { PageHeader } from '../components/PageHeader';
+import { ModuleGuide } from '../components/ModuleGuide';
 import { isSessionStarted } from '../utils/sessionActions';
 import './Dashboard.css';
 import { formatLastActive, formatSessionStatus } from '../utils/sessionDisplay';
-import { invoiceApi, type Invoice } from '../services/invoiceApi';
+import { invoiceApi, type BusinessProfile, type Invoice } from '../services/invoiceApi';
 
 // recharts is heavy (~116 kB gzip); load the analytics section on demand so it never bloats the
 // main/login bundle, and only for an unscoped admin key: /stats/messages refuses every other key.
@@ -51,17 +52,21 @@ export function Dashboard() {
   const stopMutation = useStopSessionMutation();
   const canReadInvoices = !deniedPermissions.includes('invoices:read');
   const [recentInvoices, setRecentInvoices] = useState<Invoice[] | null>(null);
+  const [bizProfile, setBizProfile] = useState<BusinessProfile | null>(null);
+  const [productsCount, setProductsCount] = useState<number>(0);
   useEffect(() => {
     if (!canReadInvoices) return;
     let active = true;
-    invoiceApi
-      .getInvoices()
-      .then(list => {
-        if (active && Array.isArray(list)) setRecentInvoices(list);
-      })
-      .catch(() => {
-        /* non-blocking: dashboard works even if invoice list is unavailable */
-      });
+    Promise.all([
+      invoiceApi.getInvoices().catch(() => null),
+      invoiceApi.getProfile().catch(() => null),
+      invoiceApi.getProducts().catch(() => null),
+    ]).then(([list, prof, prods]) => {
+      if (!active) return;
+      if (Array.isArray(list)) setRecentInvoices(list);
+      if (prof) setBizProfile(prof);
+      if (Array.isArray(prods)) setProductsCount(prods.length);
+    });
     return () => {
       active = false;
     };
@@ -157,14 +162,88 @@ export function Dashboard() {
         }
       />
 
+      <ModuleGuide moduleId="dashboard" />
+
+      {canReadInvoices && (
+        <section className="onboarding-checklist-card">
+          <div className="onboarding-head">
+            <div>
+              <h3>Quick Setup Checklist</h3>
+              <p>Complete these 5 simple steps to start automated WhatsApp billing &amp; campaigns</p>
+            </div>
+            <span className="onboarding-progress-pill">
+              {[
+                Boolean(bizProfile?.name && bizProfile.name !== 'My Business'),
+                readyCount > 0,
+                productsCount > 0,
+                Boolean(bizProfile?.pdfTemplate || bizProfile?.upiId),
+                (recentInvoices?.length ?? 0) > 0,
+              ].filter(Boolean).length}{' '}
+              / 5 Done
+            </span>
+          </div>
+          <div className="onboarding-steps-grid">
+            {[
+              {
+                done: Boolean(bizProfile?.name && bizProfile.name !== 'My Business'),
+                label: '1. Set Business Profile & Logo',
+                to: '/business-profile',
+              },
+              {
+                done: readyCount > 0,
+                label: '2. Connect WhatsApp (Scan QR)',
+                to: '/sessions',
+              },
+              {
+                done: productsCount > 0,
+                label: '3. Add Products / Pump Catalog',
+                to: '/products',
+              },
+              {
+                done: Boolean(bizProfile?.pdfTemplate || bizProfile?.upiId),
+                label: '4. Pick PDF Template & UPI QR',
+                to: '/pdf-templates',
+              },
+              {
+                done: (recentInvoices?.length ?? 0) > 0,
+                label: '5. Send First Final Bill or Quote',
+                to: '/create-bill',
+              },
+            ].map(step => (
+              <button
+                key={step.to}
+                type="button"
+                onClick={() => navigate(step.to)}
+                className={`onboarding-step-btn ${step.done ? 'done' : ''}`}
+              >
+                <CheckCircle2 size={16} />
+                <span>{step.label}</span>
+                <ArrowRight size={14} className="onboarding-arrow" />
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+
       <div className="quick-actions-grid">
         <button type="button" className="quick-action-card primary" onClick={() => navigate('/create-bill')}>
           <div className="qa-icon">
             <Receipt size={18} />
           </div>
           <div className="qa-text">
-            <strong>Create Invoice or Quotation</strong>
+            <strong>Create Final Bill or Estimate</strong>
             <span>Generate PDF bills &amp; send on WhatsApp</span>
+          </div>
+          <ArrowRight size={16} className="qa-arrow" />
+        </button>
+
+        <button type="button" className="quick-action-card" onClick={() => navigate('/campaigns')}>
+          <div className="qa-icon">
+            <Megaphone size={18} />
+          </div>
+          <div className="qa-text">
+            <strong>Send WhatsApp Campaign</strong>
+            <span>Personalized city-wise ads &amp; flyers</span>
           </div>
           <ArrowRight size={16} className="qa-arrow" />
         </button>

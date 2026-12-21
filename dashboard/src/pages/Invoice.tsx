@@ -29,6 +29,7 @@ import {
   Download,
 } from 'lucide-react';
 import { PageHeader } from '../components/PageHeader';
+import { ModuleGuide } from '../components/ModuleGuide';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { useToastActions } from '../hooks/useToast';
 import {
@@ -180,6 +181,8 @@ export function InvoicePage({ section }: { section?: InvoiceSection } = {}) {
   const [newCustName, setNewCustName] = useState('');
   const [newCustPhone, setNewCustPhone] = useState('');
   const [newCustAddress, setNewCustAddress] = useState('');
+  const [newCustCity, setNewCustCity] = useState('');
+  const [newCustTags, setNewCustTags] = useState('');
   const [newCustTaxId, setNewCustTaxId] = useState('');
 
   // Form State: Product modal
@@ -548,11 +551,15 @@ export function InvoicePage({ section }: { section?: InvoiceSection } = {}) {
         name: newCustName,
         phone: newCustPhone,
         address: newCustAddress,
+        city: newCustCity,
+        tags: newCustTags,
         taxId: newCustTaxId,
       });
       setNewCustName('');
       setNewCustPhone('');
       setNewCustAddress('');
+      setNewCustCity('');
+      setNewCustTags('');
       setNewCustTaxId('');
       setMessage({ type: 'success', text: 'Customer added successfully!' });
       await refreshData();
@@ -881,6 +888,7 @@ export function InvoicePage({ section }: { section?: InvoiceSection } = {}) {
   return (
     <div className="invoice-page-container">
       <PageHeader title={pageMeta.title} subtitle={pageMeta.subtitle} />
+      <ModuleGuide moduleId={activeTab} />
 
       {message && (
         <div className={`invoice-alert ${message.type}`}>
@@ -962,11 +970,11 @@ export function InvoicePage({ section }: { section?: InvoiceSection } = {}) {
         <form onSubmit={handleCreateInvoice} className="invoice-form-card">
           <div className="form-section-header header-with-toggle">
             <div>
-              <h3>{documentType === 'quotation' ? 'Create Quotation / Estimate' : 'Customer & Invoice Details'}</h3>
+              <h3>{documentType === 'quotation' ? 'Create Estimate / Invoice Quote' : 'Create Final Bill (Purchased)'}</h3>
               <p className="section-subtext">
                 {documentType === 'quotation'
-                  ? 'Send an estimate first — when customer replies YES on WhatsApp, it auto-converts to a Tax Invoice.'
-                  : 'Generate a branded PDF tax invoice and deliver instantly via WhatsApp.'}
+                  ? 'Share an estimate / charge quote first — when customer replies YES on WhatsApp, it auto-converts to a Final Bill.'
+                  : 'Generate a Final Bill for purchased items and deliver the branded PDF + UPI QR instantly via WhatsApp.'}
               </p>
             </div>
             <div className="doc-type-toggle" role="group" aria-label="Document Type">
@@ -975,14 +983,14 @@ export function InvoicePage({ section }: { section?: InvoiceSection } = {}) {
                 className={`doc-type-btn ${documentType === 'invoice' ? 'active' : ''}`}
                 onClick={() => setDocumentType('invoice')}
               >
-                Tax Invoice
+                Final Bill
               </button>
               <button
                 type="button"
                 className={`doc-type-btn ${documentType === 'quotation' ? 'active' : ''}`}
                 onClick={() => setDocumentType('quotation')}
               >
-                Quotation / Estimate
+                Estimate / Quote
               </button>
             </div>
           </div>
@@ -1560,6 +1568,7 @@ export function InvoicePage({ section }: { section?: InvoiceSection } = {}) {
                   <tr>
                     <th>Name</th>
                     <th>WhatsApp Phone</th>
+                    <th>City / Tags</th>
                     <th>Address</th>
                     <th></th>
                   </tr>
@@ -1569,6 +1578,7 @@ export function InvoicePage({ section }: { section?: InvoiceSection } = {}) {
                     <tr key={c.id}>
                       <td className="font-medium">{c.name}</td>
                       <td>+{c.phone}</td>
+                      <td>{[c.city, c.tags].filter(Boolean).join(' • ') || '-'}</td>
                       <td>{c.address || '-'}</td>
                       <td style={{ textAlign: 'right' }}>
                         <div className="action-buttons-group" style={{ justifyContent: 'flex-end' }}>
@@ -1637,6 +1647,29 @@ export function InvoicePage({ section }: { section?: InvoiceSection } = {}) {
                   required
                   className="invoice-input"
                 />
+              </div>
+
+              <div className="form-grid-2" style={{ gap: '0.65rem' }}>
+                <div className="form-group">
+                  <label>City (For Campaigns)</label>
+                  <input
+                    type="text"
+                    placeholder="e.g. Ahmedabad"
+                    value={newCustCity}
+                    onChange={e => setNewCustCity(e.target.value)}
+                    className="invoice-input"
+                  />
+                </div>
+                <div className="form-group">
+                  <label>Tags / Group</label>
+                  <input
+                    type="text"
+                    placeholder="e.g. Patient, VIP"
+                    value={newCustTags}
+                    onChange={e => setNewCustTags(e.target.value)}
+                    className="invoice-input"
+                  />
+                </div>
               </div>
 
               <div className="form-group">

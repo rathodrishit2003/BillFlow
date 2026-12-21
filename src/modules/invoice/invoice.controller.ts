@@ -18,6 +18,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import * as crypto from 'crypto';
 import { InvoiceService } from './invoice.service';
+import { CampaignService } from './campaign.service';
 import { InvoiceAutomationService } from './invoice-automation.service';
 import {
   CreateInvoiceDto,
@@ -30,6 +31,7 @@ import {
   IncomingOrderWebhookDto,
   TestAiBotDto,
   PreviewPdfDto,
+  CreateCampaignDto,
 } from './dto/invoice.dto';
 import { Capability, CurrentApiKey, Public, RequireRole } from '../auth/decorators/auth.decorators';
 import { ApiKey, ApiKeyRole } from '../auth/entities/api-key.entity';
@@ -42,6 +44,7 @@ export class InvoiceController {
   constructor(
     private readonly invoiceService: InvoiceService,
     private readonly automationService: InvoiceAutomationService,
+    private readonly campaignService?: CampaignService,
   ) {}
 
   private owner(apiKey?: ApiKey): string {
@@ -292,5 +295,53 @@ export class InvoiceController {
   @ApiOperation({ summary: 'Receive Meta Cloud API interactive clicks, images, messages & delivery statuses' })
   async receiveMetaWebhook(@Param('ownerKey') ownerKey: string, @Body() payload: unknown) {
     return this.automationService.handleMetaWebhookPayload(ownerKey, payload);
+  }
+
+  // ── Personalized WhatsApp Campaigns & Broadcasts ─────────────
+  @Get('campaigns')
+  @Capability(ApiKeyCapability.INVOICES_READ)
+  @ApiOperation({ summary: 'List personalized WhatsApp broadcast campaigns' })
+  async listCampaigns(@CurrentApiKey() apiKey?: ApiKey) {
+    return this.campaignService!.list(this.owner(apiKey));
+  }
+
+  @Post('campaigns')
+  @Capability(ApiKeyCapability.INVOICES_WRITE)
+  @RequireRole(ApiKeyRole.OPERATOR)
+  @ApiOperation({ summary: 'Create and optionally start a personalized WhatsApp broadcast campaign' })
+  async createCampaign(@Body() dto: CreateCampaignDto, @CurrentApiKey() apiKey?: ApiKey) {
+    return this.campaignService!.create(dto, this.owner(apiKey));
+  }
+
+  @Post('campaigns/:id/start')
+  @Capability(ApiKeyCapability.INVOICES_WRITE)
+  @RequireRole(ApiKeyRole.OPERATOR)
+  @ApiOperation({ summary: 'Start or resume a WhatsApp campaign' })
+  async startCampaign(@Param('id') id: string, @CurrentApiKey() apiKey?: ApiKey) {
+    return this.campaignService!.start(id, this.owner(apiKey));
+  }
+
+  @Post('campaigns/:id/pause')
+  @Capability(ApiKeyCapability.INVOICES_WRITE)
+  @RequireRole(ApiKeyRole.OPERATOR)
+  @ApiOperation({ summary: 'Pause a running WhatsApp campaign' })
+  async pauseCampaign(@Param('id') id: string, @CurrentApiKey() apiKey?: ApiKey) {
+    return this.campaignService!.pause(id, this.owner(apiKey));
+  }
+
+  @Post('campaigns/:id/stop')
+  @Capability(ApiKeyCapability.INVOICES_WRITE)
+  @RequireRole(ApiKeyRole.OPERATOR)
+  @ApiOperation({ summary: 'Stop a WhatsApp campaign' })
+  async stopCampaign(@Param('id') id: string, @CurrentApiKey() apiKey?: ApiKey) {
+    return this.campaignService!.stop(id, this.owner(apiKey));
+  }
+
+  @Delete('campaigns/:id')
+  @Capability(ApiKeyCapability.INVOICES_WRITE)
+  @RequireRole(ApiKeyRole.OPERATOR)
+  @ApiOperation({ summary: 'Delete a WhatsApp campaign' })
+  async deleteCampaign(@Param('id') id: string, @CurrentApiKey() apiKey?: ApiKey) {
+    return { deleted: await this.campaignService!.remove(id, this.owner(apiKey)) };
   }
 }

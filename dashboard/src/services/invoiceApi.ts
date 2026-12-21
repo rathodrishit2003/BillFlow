@@ -57,7 +57,35 @@ export interface Customer {
   phone: string;
   email?: string | null;
   address?: string | null;
+  city?: string | null;
+  tags?: string | null;
   taxId?: string | null;
+}
+
+export interface CampaignRecipient {
+  name: string;
+  phone: string;
+  city?: string;
+  status: 'pending' | 'sent' | 'failed';
+  error?: string;
+  sentAt?: string;
+}
+
+export interface InvoiceCampaign {
+  id: string;
+  name: string;
+  messageTemplate: string;
+  mediaBase64?: string | null;
+  mediaFilename?: string | null;
+  mediaMimeType?: string | null;
+  recipientsJson: string;
+  totalCount: number;
+  sentCount: number;
+  failedCount: number;
+  delayMinSec: number;
+  delayMaxSec: number;
+  status: 'draft' | 'running' | 'paused' | 'completed' | 'stopped';
+  createdAt: string;
 }
 
 export interface Product {
@@ -386,5 +414,70 @@ export const invoiceApi = {
       throw new Error(err.message || 'AI Bot test failed');
     }
     return res.json();
+  },
+
+  // Personalized WhatsApp Campaigns
+  getCampaigns: async (): Promise<InvoiceCampaign[]> => {
+    const res = await fetch(`${API_BASE_URL}/invoice/campaigns`, { credentials: 'include' });
+    if (!res.ok) throw new Error('Failed to load campaigns');
+    return res.json();
+  },
+  createCampaign: async (data: {
+    name: string;
+    messageTemplate: string;
+    mediaBase64?: string;
+    mediaFilename?: string;
+    mediaMimeType?: string;
+    recipients: Array<{ name: string; phone: string; city?: string }>;
+    delayMinSec?: number;
+    delayMaxSec?: number;
+    startImmediately?: boolean;
+  }): Promise<InvoiceCampaign> => {
+    const res = await fetch(`${API_BASE_URL}/invoice/campaigns`, {
+      method: 'POST',
+      headers: defaultHeaders,
+      credentials: 'include',
+      body: JSON.stringify(data),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.message || 'Failed to create campaign');
+    }
+    return res.json();
+  },
+  startCampaign: async (id: string): Promise<InvoiceCampaign> => {
+    const res = await fetch(`${API_BASE_URL}/invoice/campaigns/${encodeURIComponent(id)}/start`, {
+      method: 'POST',
+      headers: defaultHeaders,
+      credentials: 'include',
+    });
+    if (!res.ok) throw new Error('Failed to start campaign');
+    return res.json();
+  },
+  pauseCampaign: async (id: string): Promise<InvoiceCampaign> => {
+    const res = await fetch(`${API_BASE_URL}/invoice/campaigns/${encodeURIComponent(id)}/pause`, {
+      method: 'POST',
+      headers: defaultHeaders,
+      credentials: 'include',
+    });
+    if (!res.ok) throw new Error('Failed to pause campaign');
+    return res.json();
+  },
+  stopCampaign: async (id: string): Promise<InvoiceCampaign> => {
+    const res = await fetch(`${API_BASE_URL}/invoice/campaigns/${encodeURIComponent(id)}/stop`, {
+      method: 'POST',
+      headers: defaultHeaders,
+      credentials: 'include',
+    });
+    if (!res.ok) throw new Error('Failed to stop campaign');
+    return res.json();
+  },
+  deleteCampaign: async (id: string): Promise<void> => {
+    const res = await fetch(`${API_BASE_URL}/invoice/campaigns/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+      headers: defaultHeaders,
+      credentials: 'include',
+    });
+    if (!res.ok) throw new Error('Failed to delete campaign');
   },
 };

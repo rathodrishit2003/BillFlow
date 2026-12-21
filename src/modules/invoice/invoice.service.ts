@@ -149,6 +149,8 @@ export class InvoiceService {
       phone: cleanPhone,
       email: dto.email || null,
       address: dto.address || null,
+      city: dto.city?.trim() || null,
+      tags: dto.tags?.trim() || null,
       taxId: dto.taxId || null,
     });
     return this.customerRepo.save(customer);

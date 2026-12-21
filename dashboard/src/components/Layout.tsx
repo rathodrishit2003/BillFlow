@@ -32,6 +32,7 @@ import {
   Bot,
   Building2,
   Palette,
+  Megaphone,
 } from 'lucide-react';
 import { useTheme } from '../hooks/useTheme';
 import { useRole, type UserRole } from '../hooks/useRole';
@@ -54,6 +55,7 @@ const allNavItems = [
   { to: '/customers', icon: Users, key: 'invoices' as const, label: 'Customers', section: 'workspace' as const, adminOnly: false },
   { to: '/products', icon: Package, key: 'invoices' as const, label: 'Products & Catalog', section: 'workspace' as const, adminOnly: false },
   { to: '/bot-settings', icon: Bot, key: 'invoices' as const, label: 'AI Bot & Webhooks', section: 'workspace' as const, adminOnly: false },
+  { to: '/campaigns', icon: Megaphone, key: 'invoices' as const, label: 'Campaigns & Ads', section: 'workspace' as const, adminOnly: false },
   { to: '/pdf-templates', icon: Palette, key: 'invoices' as const, label: 'PDF Templates', section: 'workspace' as const, adminOnly: false },
   { to: '/business-profile', icon: Building2, key: 'invoices' as const, label: 'Business Profile', section: 'workspace' as const, adminOnly: false },
   { to: '/sessions', icon: Smartphone, key: 'sessions' as const, label: undefined, section: 'workspace' as const, adminOnly: false },

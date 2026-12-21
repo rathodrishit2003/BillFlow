@@ -13,6 +13,7 @@ export const DASHBOARD_PAGE_CAPABILITIES = {
   '/customers': ['invoices:read'],
   '/products': ['invoices:read'],
   '/bot-settings': ['invoices:read'],
+  '/campaigns': ['invoices:read'],
   '/pdf-templates': ['invoices:read'],
   '/business-profile': ['invoices:read'],
   '/sessions': ['sessions:read'],

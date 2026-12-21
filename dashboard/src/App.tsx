@@ -42,6 +42,7 @@ const NumberChecker = lazy(() => import('./pages/NumberChecker').then(m => ({ de
 const Infrastructure = lazy(() => import('./pages/Infrastructure').then(m => ({ default: m.Infrastructure })));
 const Plugins = lazy(() => import('./pages/Plugins'));
 const Invoice = lazy(() => import('./pages/Invoice').then(m => ({ default: m.InvoicePage })));
+const Campaigns = lazy(() => import('./pages/Campaigns').then(m => ({ default: m.Campaigns })));
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -298,6 +299,7 @@ function AppContent() {
                 {canAccessPage('/customers') && <Route path="customers" element={<Invoice section="customers" />} />}
                 {canAccessPage('/products') && <Route path="products" element={<Invoice section="products" />} />}
                 {canAccessPage('/bot-settings') && <Route path="bot-settings" element={<Invoice section="webhooks" />} />}
+                {canAccessPage('/campaigns') && <Route path="campaigns" element={<Campaigns />} />}
                 {canAccessPage('/pdf-templates') && <Route path="pdf-templates" element={<Invoice section="pdf_templates" />} />}
                 {canAccessPage('/business-profile') && <Route path="business-profile" element={<Invoice section="profile" />} />}
                 {canAccessPage('/sessions') && <Route path="sessions" element={<Sessions />} />}

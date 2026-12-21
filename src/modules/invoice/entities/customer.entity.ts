@@ -20,6 +20,12 @@ export class InvoiceCustomer {
   @Column({ type: 'text', nullable: true })
   address!: string | null;
 
+  @Column({ type: 'varchar', length: 80, nullable: true })
+  city!: string | null;
+
+  @Column({ type: 'varchar', length: 200, nullable: true })
+  tags!: string | null;
+
   @Column({ type: 'varchar', length: 50, nullable: true })
   taxId!: string | null;
 

@@ -29,6 +29,14 @@ export class CreateCustomerDto {
 
   @IsString()
   @IsOptional()
+  city?: string;
+
+  @IsString()
+  @IsOptional()
+  tags?: string;
+
+  @IsString()
+  @IsOptional()
   taxId?: string;
 }
 
@@ -199,6 +207,14 @@ export class UpdateProfileDto {
   @IsString()
   @IsOptional()
   address?: string;
+
+  @IsString()
+  @IsOptional()
+  city?: string;
+
+  @IsString()
+  @IsOptional()
+  tags?: string;
 
   @IsString()
   @IsOptional()
@@ -425,4 +441,57 @@ export class IncomingOrderWebhookDto {
   @IsString()
   @IsOptional()
   documentType?: 'invoice' | 'quotation';
+}
+
+export class CampaignRecipientDto {
+  @IsString()
+  @IsNotEmpty()
+  name!: string;
+
+  @IsString()
+  @IsNotEmpty()
+  phone!: string;
+
+  @IsString()
+  @IsOptional()
+  city?: string;
+}
+
+export class CreateCampaignDto {
+  @IsString()
+  @IsNotEmpty()
+  name!: string;
+
+  @IsString()
+  @IsNotEmpty()
+  messageTemplate!: string;
+
+  @IsString()
+  @IsOptional()
+  mediaBase64?: string;
+
+  @IsString()
+  @IsOptional()
+  mediaFilename?: string;
+
+  @IsString()
+  @IsOptional()
+  mediaMimeType?: string;
+
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => CampaignRecipientDto)
+  recipients!: CampaignRecipientDto[];
+
+  @IsNumber()
+  @IsOptional()
+  delayMinSec?: number;
+
+  @IsNumber()
+  @IsOptional()
+  delayMaxSec?: number;
+
+  @IsBoolean()
+  @IsOptional()
+  startImmediately?: boolean;
 }

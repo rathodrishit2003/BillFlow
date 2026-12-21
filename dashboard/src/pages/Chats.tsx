@@ -27,6 +27,7 @@ import {
   X,
 } from 'lucide-react';
 import { useProfilePicture } from '../hooks/useProfilePicture';
+import { ModuleGuide } from '../components/ModuleGuide';
 import { useProfilePictures } from '../hooks/useProfilePictures';
 import { useResolvedPhone, resolvedPhoneQuery, isResolvedPhoneHeld } from '../hooks/useResolvedPhone';
 import { getActiveApiKeyId, keepsSameKey } from '../utils/authLifecycle';
@@ -2393,6 +2394,9 @@ export function Chats() {
     >
       {/* The page header gave way to the full-height layout; its title stays for screen readers. */}
       <h1 className="visually-hidden">{t('nav.chats')}</h1>
+      <div style={{ padding: '0.6rem 1rem 0' }}>
+        <ModuleGuide moduleId="chats" />
+      </div>
       {/* Real-time connection permanently dropped — let the user re-establish it instead of
           silently showing stale chats. A key that blocks events:read gets no connection at all, and
           its Refresh reads again what the page holds. */}
