@@ -216,6 +216,7 @@ COPY scripts/postinstall.js scripts/atomic-write.js scripts/patch-wwebjs-newslet
 # a line of its own, ahead of the cache clean that docs/10 quotes, and
 # scripts/smoke-test-engine-libs.sh checks the built image on each architecture.
 RUN npm ci --omit=dev --ignore-scripts \
+    && (cd node_modules/better-sqlite3 && ../../node_modules/.bin/prebuild-install) \
     && node scripts/patch-wwebjs-newsletter-preview.js \
     && node scripts/patch-wwebjs-status.js \
     && node scripts/patch-wwebjs-ready-sync.js \
